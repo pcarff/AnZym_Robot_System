@@ -1,6 +1,7 @@
-# AGENTS.md — AnZym Multi-Robot System Agent Guidelines & System Prompt
+# AGENTS.md — MILO Multi-Robot System Agent Guidelines & System Prompt
 
-Welcome, autonomous agent! This repository is the **AnZym Multi-Robot Fleet Ecosystem**, containing 4 distinct subsystems coordinating mobile robots, robotic arms, micro-ROS edge devices, and a centralized web Ground Control Station (GCS).
+Welcome, autonomous agent! This repository is the **MILO Multi-Robot Fleet Ecosystem** (formerly AnZym), containing 4 distinct subsystems coordinating mobile robots, robotic arms, micro-ROS edge devices, and a centralized web Ground Control Station (GCS).
+**M.I.L.O.** = **M**achine **I**ntelligence **L**iaison **O**fficer.
 
 ---
 

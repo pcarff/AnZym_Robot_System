@@ -1,6 +1,7 @@
 # GEMINI.md — Repository Instructions for Gemini / Antigravity Agent
 
-This repository manages the **AnZym Multi-Robot Fleet Ecosystem**.
+This repository manages the **MILO Multi-Robot Fleet Ecosystem** (formerly AnZym).
+**M.I.L.O.** = **M**achine **I**ntelligence **L**iaison **O**fficer.
 
 ### Subsystems
 1. **`anzym_gcs_ws/`**: Ground Control Station (FastAPI + React 18 / Vite / TypeScript / Tailwind)

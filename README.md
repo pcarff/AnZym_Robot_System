@@ -1,10 +1,11 @@
-# AnZym Multi-Robot Fleet Ecosystem (`AnZym_Robot_System`)
+# MILO Multi-Robot Fleet Ecosystem (`MILO_Robot_System` / `AnZym_Robot_System`)
 
-Welcome to the **AnZym Multi-Robot Fleet Ecosystem**, a unified robotics platform integrating autonomous mobile robots (AMRs), articulated robotic arms, micro-ROS edge devices, and a full-stack Web Ground Control Station (GCS).
+Welcome to the **MILO Multi-Robot Fleet Ecosystem** (formerly AnZym), a unified robotics platform integrating autonomous mobile robots (AMRs), articulated robotic arms, micro-ROS edge devices, and a full-stack Web Ground Control Station (GCS).
+**M.I.L.O.** = **M**achine **I**ntelligence **L**iaison **O**fficer.
 
 ```text
 +-----------------------------------------------------------------------------------+
-|                           ANZYM GROUND CONTROL STATION                            |
+|                            MILO GROUND CONTROL STATION                            |
 |                 (React 18 / TypeScript / Vite / Tailwind / Foxglove 3D)           |
 |                               http://localhost:5173                               |
 +-----------------------------------------+-----------------------------------------+
