@@ -1,0 +1,368 @@
+<title>Corvus Bring-up Checklist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one column of test cards grouped by section; sticky summary bar with safety gate and filters. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-2: #eceff3;
+  --line: #d9dee5;
+  --fg: #17202b;
+  --muted: #5d6877;
+  --accent: #0f766e;
+  --pass: #15803d;
+  --partly: #b45309;
+  --fail: #c81e1e;
+  --skip: #64748b;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1216; --surface: #161c22; --surface-2: #1e252d; --line: #2b343e; --fg: #e6eaef; --muted: #93a0ae;
+    --accent: #2dd4bf; --pass: #3ccf74; --partly: #f0a640; --fail: #f26363; --skip: #94a3b8; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1216; --surface: #161c22; --surface-2: #1e252d; --line: #2b343e; --fg: #e6eaef; --muted: #93a0ae;
+  --accent: #2dd4bf; --pass: #3ccf74; --partly: #f0a640; --fail: #f26363; --skip: #94a3b8; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--font); }
+.wrap { max-width: 860px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 64px; }
+h1 { font-size: 22px; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); margin: 12px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 16px; padding: 10px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gate { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; font-weight: 600; border: 2px solid; }
+.gate[data-state="ok"] { color: var(--pass); border-color: var(--pass); }
+.gate[data-state="blocked"] { color: var(--fail); border-color: var(--fail); }
+.gate[data-state="pending"] { color: var(--partly); border-color: var(--partly); }
+.gate small { font-weight: 400; color: var(--muted); }
+.tally { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { min-height: 40px; padding: 0 14px; border: 0; background: var(--surface-2); color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 600; }
+.btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; font-size: 14px; cursor: pointer; }
+.btn:hover { background: var(--surface-2); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.notice { padding: 8px 12px; border-radius: 8px; background: var(--surface-2); color: var(--muted); font-size: 13px; }
+.notice[data-kind="warn"] { color: var(--partly); }
+section.sec { margin-top: 22px; }
+.sec-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.sec-head h2 { font-size: 16px; margin: 0; }
+.prog { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; min-width: 60px; }
+.prog > i { display: block; height: 100%; background: var(--accent); }
+.sec-count { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.card[data-status="pass"] { border-left-color: var(--pass); }
+.card[data-status="partly"] { border-left-color: var(--partly); }
+.card[data-status="fail"] { border-left-color: var(--fail); }
+.card[data-status="skip"] { border-left-color: var(--skip); }
+.head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.tid { font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums slashed-zero; }
+.ttl { font-weight: 600; }
+.tag { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--fail); border: 1px solid var(--fail); border-radius: 4px; padding: 0 5px; }
+.detail { font-size: 14px; color: var(--muted); display: grid; gap: 2px; min-width: 0; }
+.detail b { color: var(--fg); font-weight: 600; }
+.detail code { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.status { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.status button { min-height: 48px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.status button[data-v="pass"][aria-pressed="true"] { background: var(--pass); border-color: var(--pass); color: var(--surface); }
+.status button[data-v="partly"][aria-pressed="true"] { background: var(--partly); border-color: var(--partly); color: var(--surface); }
+.status button[data-v="fail"][aria-pressed="true"] { background: var(--fail); border-color: var(--fail); color: var(--surface); }
+.status button[data-v="skip"][aria-pressed="true"] { background: var(--skip); border-color: var(--skip); color: var(--surface); }
+textarea { width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: 14px/1.4 var(--font); padding: 8px 10px; }
+.meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1em; }
+.empty { color: var(--muted); font-size: 14px; padding: 16px 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <h1 id="plan-title">Corvus bring-up checklist</h1>
+  <p class="sub" id="plan-sub"></p>
+
+  <div class="bar">
+    <div class="gate" id="gate" data-state="pending" role="status"></div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Filter">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="open" aria-pressed="false">Open</button>
+        <button type="button" data-filter="problems" aria-pressed="false">Problems</button>
+        <button type="button" data-filter="safety" aria-pressed="false">Safety</button>
+      </div>
+      <button type="button" class="btn" id="copy">Copy results</button>
+      <span class="tally" id="tally"></span>
+    </div>
+    <div class="notice" id="store-note">Connecting to the results store…</div>
+    <textarea id="copy-fallback" hidden readonly aria-label="Results as Markdown"></textarea>
+  </div>
+
+  <main id="list"></main>
+</div>
+
+<script>
+const PLAN = {"title": "Corvus bring-up test plan", "sections": [{"key": "A", "title": "Pre-flight (robot stationary)", "tests": [{"id": "A1.1", "title": "Bringup service healthy", "safety": false, "steps": "`ssh corvus 'systemctl is-active rosorin_bringup; systemctl --failed --no-legend'`", "expect": "`active`; no failed units (telemetry_node crash is known, note it if present).", "record": ""}, {"id": "A1.2", "title": "Fixed-size scans", "safety": false, "steps": "GCS Topics → `/scan` shows data; on corvus `ros2 topic echo --once --qos-reliability best_effort /scan_fixed --field angle_increment`.", "expect": "angle_increment 0.012566 (2π/500); lidar points visible on the GCS map.", "record": ""}, {"id": "A1.3", "title": "Gyro bias learned", "safety": false, "steps": "leave the robot still 5 s after boot; watch the yaw plot.", "expect": "gyro trace sits at 0 ± 0.002 rad/s at rest. Record: resting value.", "record": ""}, {"id": "A1.4", "title": "EKF owns odometry", "safety": false, "steps": "on corvus `ros2 topic info -v /odom | grep 'Node name'`.", "expect": "publisher `ekf_filter_node`. Over 30 s at rest the GCS pose does not drift (< 0.5°).", "record": ""}, {"id": "A1.5", "title": "Foxglove connects", "safety": false, "steps": "GCS → Foxglove 3D → Open in Foxglove desktop; import the downloaded layout.", "expect": "3D view shows scan and robot; yaw plot and e-stop readout update.", "record": ""}, {"id": "A1.6", "title": "GCS shows robot and camera", "safety": false, "steps": "open the GCS.", "expect": "header says Backend connected and RosOrin-Alpha online; camera panel Live; pose and battery shown.", "record": ""}]}, {"key": "B", "title": "Safety chain (wheels lifted)", "tests": [{"id": "B1.1", "title": "GCS E-STOP button latches", "safety": true, "steps": "click E-STOP in the GCS header.", "expect": "red banner \"E-STOP LATCHED\"; fleet row shows E-STOP; robot buzzes 3×; on corvus `/emergency_stop_state` is true.", "record": ""}, {"id": "B1.2", "title": "Space shortcut latches", "safety": true, "steps": "release, then press Space in the GCS (not in a text field).", "expect": "same as B1.1.", "record": ""}, {"id": "B1.3", "title": "Latched e-stop blocks the joystick", "safety": true, "steps": "with the e-stop latched, push the robot joystick fully forward and steer.", "expect": "wheels and steering servo do not move.", "record": ""}, {"id": "B1.4", "title": "Release needs a deliberate action", "safety": true, "steps": "click Release… in the banner; confirm.", "expect": "banner clears; joystick drives the wheels again; mode shows Robot joystick.", "record": ""}, {"id": "B1.5", "title": "Joystick loss stops the motors", "safety": true, "steps": "hold the stick forward (wheels spinning), then switch the gamepad off or pull its receiver.", "expect": "wheels stop within about 0.5 s. Record: approximate stop time.", "record": ""}, {"id": "B1.6", "title": "GCS link loss stops the robot", "safety": true, "steps": "GCS → Control → GCS gamepad; drive the wheels with a gamepad on cortex; close the browser tab while moving.", "expect": "wheels stop within 2 s; robot buzzes twice; mode returns to Robot joystick.", "record": ""}, {"id": "B1.7", "title": "Robot joystick overrides the GCS", "safety": true, "steps": "drive with the GCS gamepad, then move the robot's own joystick.", "expect": "control switches to the robot joystick immediately (mode shows Robot joystick).", "record": ""}, {"id": "B1.8", "title": "E-stop from ROS", "safety": true, "steps": "on corvus `ros2 topic pub --once /emergency_stop std_msgs/msg/Bool \"{data: true}\"`, then try the joystick, then publish `false`.", "expect": "latched while true (joystick blocked); drives after false.", "record": ""}, {"id": "B1.9", "title": "Joystick works first time after a reboot", "safety": true, "steps": "reboot corvus; once the OLED shows the IP, drive the wheels with the joystick without restarting anything.", "expect": "wheels respond. (On 2026-11-19 the joystick did nothing after boot until the service was restarted.)", "record": ""}]}, {"key": "C", "title": "Kinematics and odometry", "tests": [{"id": "C1.1", "title": "Gyro sign", "safety": false, "steps": "robot on the floor, not driving. Turn it by hand a quarter turn counter-clockwise (seen from above). Watch the yaw plot.", "expect": "gyro trace goes positive. Record: peak value.", "record": ""}, {"id": "C1.2", "title": "Straight forward", "safety": false, "steps": "half stick forward for about 2 s.", "expect": "both rear wheels forward, steering centred; GCS pose x increases.", "record": ""}, {"id": "C1.3", "title": "Left turn signs agree", "safety": false, "steps": "drive slowly forward with the steering stick held left.", "expect": "robot turns left; in the yaw plot gyro, commanded and EKF are all positive.", "record": ""}, {"id": "C1.4", "title": "Steering while stopped turns the wheels, not the pose", "safety": false, "steps": "stopped, swing the steering stick fully left and right, then let go.", "expect": "front wheels follow the stick (left stick = wheels left) and centre on release; rear wheels stay still; GCS heading stays constant.", "record": ""}, {"id": "C1.5", "title": "Reverse with steering", "safety": false, "steps": "reverse slowly with the steering held left.", "expect": "robot backs in an arc; GCS arrow rotates the same way as the real robot.", "record": ""}, {"id": "C1.6", "title": "Distance calibration", "safety": false, "steps": "mark the floor; drive straight about 2 m; measure with a tape; compare with GCS pose change.", "expect": "within 5 %. Record: measured m / GCS m (feeds `linear_correction_factor`).", "record": ""}, {"id": "C1.7", "title": "Heading after a full loop", "safety": false, "steps": "drive one full circle back to the start orientation (use a floor mark).", "expect": "GCS heading returns within 10° of the start. Record: error in degrees.", "record": ""}]}, {"key": "D", "title": "Mapping", "tests": [{"id": "D1.1", "title": "Start SLAM", "safety": false, "steps": "on corvus `ros2 launch bringup slam_mapping.launch.py`.", "expect": "GCS toolbar shows Map (no longer \"none\") within a few seconds.", "record": ""}, {"id": "D1.2", "title": "No dropped scans", "safety": false, "steps": "after driving 30 s, `grep -c \"range readings, expected\" <slam log or terminal output>`.", "expect": "0.", "record": ""}, {"id": "D1.3", "title": "Office loop", "safety": false, "steps": "half stick or less, wide turns, along all walls, back to the start; pause briefly after each turn.", "expect": "walls drawn once (no doubled or rotated copies); room closes on return.", "record": ""}, {"id": "D1.4", "title": "Map quality review", "safety": false, "steps": "compare the map with the room (door, desks).", "expect": "shapes and proportions match. Record: anything misplaced.", "record": ""}, {"id": "D1.5", "title": "Save the map", "safety": false, "steps": "`ros2 run nav2_map_server map_saver_cli -f ~/anzym_robot_ws/maps/office --ros-args -p save_map_timeout:=10000.0`", "expect": "`office.pgm` and `office.yaml` written.", "record": ""}, {"id": "D1.6", "title": "Save the pose graph", "safety": false, "steps": "`ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph \"{filename: '/home/pcarff/anzym_robot_ws/maps/office'}\"`", "expect": "`office.posegraph` and `office.data` written.", "record": ""}]}, {"key": "E", "title": "GCS", "tests": [{"id": "E1.1", "title": "Light and dark themes", "safety": false, "steps": "header theme button cycles System → Light → Dark.", "expect": "every panel readable in both; map colours follow.", "record": ""}, {"id": "E1.2", "title": "Nav goal needs an explicit mode", "safety": false, "steps": "in Pan mode click-drag on the map; then switch to Nav goal and press-drag-release.", "expect": "Pan never sends a goal; Nav goal mode draws the arrow and sends one goal on release. (Only with Nav2 running for motion; otherwise check the goal marker.)", "record": ""}, {"id": "E1.3", "title": "Camera pause", "safety": false, "steps": "camera panel pause button.", "expect": "video stops (Paused); resume brings it back.", "record": ""}, {"id": "E1.4", "title": "Topic inspector handles big messages", "safety": false, "steps": "Topics → /map while SLAM runs.", "expect": "long arrays shown as \"… N more\"; the page stays responsive.", "record": ""}, {"id": "E1.5", "title": "Errors are shown, never faked", "safety": false, "steps": "Add robot with host `10.255.255.1`.", "expect": "robot is not shown as ONLINE; status follows the backend (OFFLINE).", "record": ""}]}], "source": "CORVUS_BRINGUP_TEST_PLAN.md", "generated": "2026-11-19"};
+const STATUSES = [["pass", "Pass"], ["partly", "Partly"], ["fail", "Fail"], ["skip", "Skip"]];
+const LS_KEY = "corvus-checklist-results";
+
+let results = {};       // id -> {status, notes, ts}
+let mode = "loading";   // "db" | "local"
+let db = null;
+let filter = "all";
+const pending = {};     // id -> timer for notes
+const writing = {};     // id -> promise chain (one write at a time per doc)
+
+function lsRead() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) { return {}; } }
+function lsWrite() { try { localStorage.setItem(LS_KEY, JSON.stringify(results)); } catch (e) { /* storage blocked */ } }
+
+const tests = PLAN.sections.flatMap(s => s.tests.map(t => ({ ...t, section: s })));
+
+function fmtTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return isNaN(d) ? "" : d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function visible(t) {
+  const st = (results[t.id] || {}).status || "";
+  if (filter === "open") return !st;
+  if (filter === "problems") return st === "fail" || st === "partly";
+  if (filter === "safety") return t.safety;
+  return true;
+}
+
+function renderSummary() {
+  const safety = tests.filter(t => t.safety);
+  const sPass = safety.filter(t => (results[t.id] || {}).status === "pass").length;
+  const sFail = safety.filter(t => ["fail", "partly"].includes((results[t.id] || {}).status)).length;
+  const gate = document.getElementById("gate");
+  if (sFail) {
+    gate.dataset.state = "blocked";
+    gate.innerHTML = "";
+    gate.append(`Safety gate: BLOCKED — ${sFail} safety test${sFail > 1 ? "s" : ""} failed or partly passed`);
+  } else if (sPass === safety.length) {
+    gate.dataset.state = "ok";
+    gate.textContent = `Safety gate: all ${safety.length} safety tests passed`;
+  } else {
+    gate.dataset.state = "pending";
+    gate.textContent = `Safety gate: ${sPass} of ${safety.length} safety tests passed — keep the wheels lifted`;
+  }
+  const done = tests.filter(t => (results[t.id] || {}).status).length;
+  const probs = tests.filter(t => ["fail", "partly"].includes((results[t.id] || {}).status)).length;
+  document.getElementById("tally").textContent = `${done}/${tests.length} done · ${probs} problem${probs === 1 ? "" : "s"}`;
+}
+
+function cardFor(t) {
+  const r = results[t.id] || {};
+  const card = document.createElement("article");
+  card.className = "card";
+  card.dataset.status = r.status || "";
+  card.id = "t-" + t.id.replace(/\./g, "-");
+
+  const head = document.createElement("div");
+  head.className = "head";
+  const id = document.createElement("span"); id.className = "tid"; id.textContent = t.id;
+  const ttl = document.createElement("span"); ttl.className = "ttl"; ttl.textContent = t.title;
+  head.append(id, ttl);
+  if (t.safety) { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "Safety"; head.append(tag); }
+
+  const det = document.createElement("div");
+  det.className = "detail";
+  for (const [k, label] of [["steps", "Steps"], ["expect", "Expect"], ["record", "Record"]]) {
+    if (!t[k]) continue;
+    const p = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = label + ": ";
+    p.append(b);
+    // `code` spans from the Markdown
+    t[k].split(/(`[^`]+`)/).forEach(part => {
+      if (part.startsWith("`") && part.endsWith("`")) { const c = document.createElement("code"); c.textContent = part.slice(1, -1); p.append(c); }
+      else p.append(part);
+    });
+    det.append(p);
+  }
+
+  const st = document.createElement("div");
+  st.className = "status";
+  st.setAttribute("role", "group");
+  st.setAttribute("aria-label", `Result for ${t.id}`);
+  for (const [v, label] of STATUSES) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.v = v; b.textContent = label;
+    b.setAttribute("aria-pressed", String(r.status === v));
+    b.addEventListener("click", () => setStatus(t.id, r.status === v ? "" : v));
+    st.append(b);
+  }
+
+  const notes = document.createElement("textarea");
+  notes.id = "notes-" + t.id.replace(/\./g, "-");
+  notes.placeholder = t.record ? "Measured value / notes" : "Notes";
+  notes.setAttribute("aria-label", `Notes for ${t.id}`);
+  notes.value = r.notes || "";
+  notes.addEventListener("input", () => {
+    clearTimeout(pending[t.id]);
+    pending[t.id] = setTimeout(() => saveNotes(t.id, notes.value), 900);
+  });
+  notes.addEventListener("blur", () => { clearTimeout(pending[t.id]); saveNotes(t.id, notes.value); });
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = r.ts ? `Updated ${fmtTime(r.ts)}` : "";
+
+  card.append(head, det, st, notes, meta);
+  return card;
+}
+
+function render() {
+  const list = document.getElementById("list");
+  // Keep focus and caret in a notes box across re-renders.
+  const active = document.activeElement;
+  const activeId = active && active.id;
+  const sel = active && active.tagName === "TEXTAREA" ? [active.selectionStart, active.selectionEnd, active.value] : null;
+  list.innerHTML = "";
+  let shown = 0;
+  for (const s of PLAN.sections) {
+    const sTests = s.tests;
+    const done = sTests.filter(t => (results[t.id] || {}).status).length;
+    const vis = sTests.filter(visible);
+    if (!vis.length) continue;
+    const sec = document.createElement("section");
+    sec.className = "sec";
+    const h = document.createElement("div"); h.className = "sec-head";
+    const h2 = document.createElement("h2"); h2.textContent = `${s.key}. ${s.title}`;
+    const prog = document.createElement("div"); prog.className = "prog";
+    prog.setAttribute("role", "progressbar"); prog.setAttribute("aria-valuemin", "0"); prog.setAttribute("aria-valuemax", String(sTests.length)); prog.setAttribute("aria-valuenow", String(done));
+    const bar = document.createElement("i"); bar.style.width = `${(100 * done) / sTests.length}%`; prog.append(bar);
+    const cnt = document.createElement("span"); cnt.className = "sec-count"; cnt.textContent = `${done}/${sTests.length}`;
+    h.append(h2, prog, cnt);
+    sec.append(h);
+    vis.forEach(t => { sec.append(cardFor(t)); shown++; });
+    list.append(sec);
+  }
+  if (!shown) {
+    const p = document.createElement("p"); p.className = "empty";
+    p.textContent = filter === "problems" ? "No failed or partly passed tests." : filter === "open" ? "Every test has a result." : "Nothing to show.";
+    list.append(p);
+  }
+  if (activeId) {
+    const el = document.getElementById(activeId);
+    if (el) {
+      el.focus();
+      if (sel && el.tagName === "TEXTAREA") { el.value = sel[2]; el.setSelectionRange(sel[0], sel[1]); }
+    }
+  }
+  renderSummary();
+}
+
+function write(id) {
+  const body = { ...results[id] };
+  if (mode !== "db") { lsWrite(); return; }
+  writing[id] = (writing[id] || Promise.resolve()).then(() =>
+    db.doc("results/" + id).set(body).catch(e => {
+      lsWrite();
+      setNote(`Could not save ${id} to the shared store (${e && e.code ? e.code : "error"}); kept in this browser.`, "warn");
+    })
+  );
+}
+
+function setStatus(id, status) {
+  const prev = results[id] || {};
+  results[id] = { status, notes: prev.notes || "", ts: new Date().toISOString() };
+  render();
+  write(id);
+}
+
+function saveNotes(id, notes) {
+  const prev = results[id] || {};
+  if ((prev.notes || "") === notes) return;
+  results[id] = { status: prev.status || "", notes, ts: new Date().toISOString() };
+  const meta = document.querySelector(`#t-${id.replace(/\./g, "-")} .meta`);
+  if (meta) meta.textContent = `Updated ${fmtTime(results[id].ts)}`;
+  write(id);
+}
+
+function setNote(text, kind) {
+  const n = document.getElementById("store-note");
+  n.textContent = text;
+  n.dataset.kind = kind || "";
+  n.hidden = !text;
+}
+
+function markdown() {
+  const lines = ["| ID | Test | Result | Notes | Updated |", "|---|---|---|---|---|"];
+  for (const t of tests) {
+    const r = results[t.id] || {};
+    const cell = s => String(s || "").replace(/\|/g, "\\|").replace(/\n+/g, " ");
+    lines.push(`| ${t.id}${t.safety ? " ⚠" : ""} | ${cell(t.title)} | ${r.status ? r.status.toUpperCase() : "open"} | ${cell(r.notes)} | ${r.ts ? r.ts.slice(0, 16).replace("T", " ") : ""} |`);
+  }
+  const safety = tests.filter(t => t.safety);
+  const sPass = safety.filter(t => (results[t.id] || {}).status === "pass").length;
+  return `**${PLAN.title}** — safety gate ${sPass}/${safety.length} passed (⚠ = safety-critical)\n\n` + lines.join("\n");
+}
+
+document.getElementById("copy").addEventListener("click", () => {
+  const text = markdown();
+  const fb = document.getElementById("copy-fallback");
+  const btn = document.getElementById("copy");
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = "Copied"; fb.hidden = true;
+    setTimeout(() => (btn.textContent = "Copy results"), 1500);
+  }).catch(() => {
+    fb.hidden = false; fb.value = text; fb.style.minHeight = "140px"; fb.focus(); fb.select();
+  });
+});
+
+document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => {
+  filter = b.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  render();
+}));
+
+document.getElementById("plan-title").textContent = PLAN.title;
+document.getElementById("plan-sub").textContent = `${tests.length} tests · ${tests.filter(t => t.safety).length} safety-critical · generated from ${PLAN.source} on ${PLAN.generated}`;
+
+// Start with browser-local results so the page works before (or without) the store.
+results = lsRead();
+render();
+
+(async () => {
+  let timer = setTimeout(() => {
+    if (mode === "loading") { mode = "local"; setNote("Shared store not reachable: results are saved in this browser only.", "warn"); }
+  }, 10000);
+  try {
+    db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+  } catch (e) { db = null; }
+  if (!db) {
+    clearTimeout(timer);
+    mode = "local";
+    setNote("Shared store unavailable here: results are saved in this browser only.", "warn");
+    return;
+  }
+  db.collection("results").onSnapshot(snap => {
+    clearTimeout(timer);
+    if (mode !== "db") {
+      mode = "db";
+      // Push results recorded locally while offline, if the store has nothing newer.
+      const local = lsRead();
+      const remote = {};
+      snap.docs.forEach(d => (remote[d.id] = d.data()));
+      for (const [id, r] of Object.entries(local)) {
+        if (r && r.ts && (!remote[id] || (remote[id].ts || "") < r.ts)) { results[id] = r; write(id); }
+      }
+    }
+    snap.docs.forEach(d => {
+      const v = d.data() || {};
+      const local = results[d.id];
+      if (!local || (v.ts || "") >= (local.ts || "")) results[d.id] = { status: v.status || "", notes: v.notes || "", ts: v.ts || "" };
+    });
+    lsWrite();
+    setNote(snap.metadata.fromCache ? "Showing saved results; syncing…" : "Results sync across devices.", "");
+    render();
+  }, e => {
+    clearTimeout(timer);
+    mode = "local";
+    setNote(`Shared store error (${e && e.code ? e.code : "unknown"}): results are saved in this browser only.`, "warn");
+  });
+})();
+</script>

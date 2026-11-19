@@ -58,9 +58,10 @@ Run verification commands before concluding any task:
 
 1. **Kinematic Topic Separation**:
    - Mecanum (`anzym_green`): Linear X, Linear Y (strafe), Angular Z on `/cmd_vel` or `/gcs/cmd_vel`.
-   - Ackermann (`anzym_rosorin`): Linear X (throttle) and Angular Z (steering servo angle) on `/gcs/cmd_vel` ➔ `/controller/cmd_vel`.
+   - Ackermann (`anzym_rosorin`): standard `Twist` — Linear X (m/s) and Angular Z (**yaw rate, rad/s**; the drive node converts to steering with `atan(L·ω/v)`; at v = 0 a yaw rate only pre-positions the steering). Sources `/controller/cmd_vel_local` (joystick), `/gcs/cmd_vel` (GCS), `/cmd_vel` (Nav2) are arbitrated by `teleop_mode_switcher`, the only publisher of `/controller/cmd_vel`.
    - Micro-ROS (`anzym_zumo`): Packed 32-bit integer `(Steering << 16) | (Throttle & 0xFFFF)` on `/cmd_vel` (`std_msgs/Int32`).
-2. **Watchdog Timeout**: All teleop nodes must maintain a 2.0s zero-velocity timeout to avoid runaway robots.
+2. **Watchdog Timeout**: All teleop nodes must maintain a 2.0s zero-velocity timeout to avoid runaway robots. On ROSOrin the drive node also stops the motors if `/controller/cmd_vel` is silent for 0.5 s, so command sources must stream while moving.
+2a. **E-stop (ROSOrin)**: latched in `teleop_mode_switcher`. Engage: `std_msgs/Bool true` on `/emergency_stop` or `SetBool` service `/emergency_stop`; state on `/emergency_stop_state`. Only an explicit `false` releases it. GCS: `POST /api/robots/{id}/e-stop` (200 only when the robot confirms) and `/e-stop/release`.
 3. **No Direct Hardware Commands in Production**: Never bypass rosbridge filtering or safety switchers when driving hardware.
 
 ---

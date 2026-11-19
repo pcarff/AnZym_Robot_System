@@ -64,42 +64,51 @@ ros2 launch anzym_green_base bringup_launch.py slam:=false nav:=true
 
 ---
 
-## 3. Platform 2: ROSOrin Mapping
+## 3. Platform 2: ROSOrin Mapping (corvus, 192.168.8.162)
 
-### Step 1: Launch Base Hardware and SLAM Session
-On the ROSOrin platform (SSH: `ssh rosorin` / `192.168.8.162`):
+Updated 2026-11-19 after the mapping review (`docs/reviews/2026-11-19_corvus_mapping_and_gcs_review.md`).
+
+### Step 1: Check the base stack
+The bringup service (`rosorin_bringup.service`) starts at boot and provides everything SLAM needs:
+`/scan_fixed` (fixed 500-bin scans), `/imu` (bias-corrected gyro), the EKF that owns `/odom`
+and `odom->base_footprint`, the teleop gateway with latched e-stop, and foxglove_bridge on :8765.
 ```bash
-source /opt/ros/jazzy/setup.bash
-source ~/anzym_robot_ws/install/setup.bash
+ssh corvus
+systemctl status rosorin_bringup     # active
+```
+Leave the robot **still for ~3 s after boot**: the gyro bias is learned while it is not commanded to move.
 
-# Launch Bringup and SLAM
-ros2 launch bringup bringup.launch.py
+### Step 2: Start SLAM
+```bash
+source /opt/ros/jazzy/setup.bash && source ~/anzym_robot_ws/install/setup.bash
+ros2 launch bringup slam_mapping.launch.py      # sync slam_toolbox on /scan_fixed
 ```
 
-This activates:
-- `ros_robot_controller` and `odom_publisher` providing robot telemetry.
-- LiDAR peripheral driver publishing `/scan` / `/scan_raw`.
-- `foxglove_bridge` / `rosbridge` for telemetry visualization.
+### Step 3: Watch and drive
+- **Foxglove** (preferred over RViz over Wi-Fi): open Foxglove, connect *Foxglove WebSocket* to
+  `ws://192.168.8.162:8765`, import the layout from `http://localhost:8000/api/foxglove-lidar-layout.json`.
+  The plot shows gyro vs commanded vs EKF yaw rate; they should agree in sign.
+- **GCS** (`http://localhost:5173`): the map canvas now shows the SLAM map, the robot in the map frame, and the e-stop.
+- Drive with the joystick (LOCAL) or GCS gamepad (GCS_REMOTE). Half stick or less, wide turns
+  (Ackermann cannot turn in place), close loops back to the start.
 
-### Step 2: Live Monitoring on GCS / Foxglove
-- Connect GCS or Foxglove Studio to `ws://192.168.8.162:8765`.
-- Inspect `/scan`, `/tf`, `/odom`, and `/map`.
-- Use the GCS Gamepad teleoperation mode to explore the environment.
-
-### Step 3: Save the Finished Map
+### Step 4: Save the map
 ```bash
-# Save standard Nav2 map files
 mkdir -p ~/anzym_robot_ws/maps
-ros2 run nav2_map_server map_saver_cli -f ~/anzym_robot_ws/maps/rosorin_map --ros-args -p save_map_timeout:=10000
-
-# Save SLAM Toolbox graph
-ros2 service call /slam_toolbox/save_map slam_toolbox/srv/SaveMap "{name: {data: '/home/pcarff/anzym_robot_ws/maps/rosorin_graph'}}"
+ros2 run nav2_map_server map_saver_cli -f ~/anzym_robot_ws/maps/office --ros-args -p save_map_timeout:=10000.0
+ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph "{filename: '/home/pcarff/anzym_robot_ws/maps/office'}"
 ```
 
-### Step 4: Switch to Navigation Mode
+### Step 5: Navigation
 ```bash
-ros2 launch bringup navigation.launch.py map:=rosorin_map
+ros2 launch bringup navigation.launch.py map:=office
 ```
+Nav2 publishes `/cmd_vel` (standard yaw-rate Twist); the gateway forwards it only while the joystick is idle,
+and a moving joystick always takes over.
+
+### E-stop
+GCS button, or from any ROS shell: `ros2 topic pub --once /emergency_stop std_msgs/msg/Bool "{data: true}"`.
+It stays engaged until released with `data: false` (or the GCS *Release* button).
 
 ---
 
