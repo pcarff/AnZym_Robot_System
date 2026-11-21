@@ -3,7 +3,9 @@
 Robot: corvus (HiWonder ROSOrin, Ackermann), 192.168.8.162. GCS: http://localhost:5173 on cortex.
 Covers the changes from the 2026-11-19 review (`docs/reviews/2026-11-19_corvus_mapping_and_gcs_review.md`):
 scan normalizer, EKF odometry with gyro, standard yaw-rate `cmd_vel`, latched e-stop, 0.5 s command
-timeout, Foxglove, and the GCS revamp.
+timeout, Foxglove, the GCS revamp, and autonomous navigation (section F).
+
+Since 2026-11-20 maps, lidar, nav goals and pose estimates are in Foxglove desktop, not the GCS.
 
 Interactive checklist: generated from this file by `tools/testplan/build_checklist.py`
 (results are stored per test; link below once published). IDs are permanent: never renumber,
@@ -24,8 +26,8 @@ Steps: `ssh corvus 'systemctl is-active rosorin_bringup; systemctl --failed --no
 Expect: `active`; no failed units (telemetry_node crash is known, note it if present).
 
 ### A1.2 Fixed-size scans
-Steps: GCS Topics → `/scan` shows data; on corvus `ros2 topic echo --once --qos-reliability best_effort /scan_fixed --field angle_increment`.
-Expect: angle_increment 0.012566 (2π/500); lidar points visible on the GCS map.
+Steps: on corvus `ros2 topic echo --once --qos-reliability best_effort /scan_fixed --field angle_increment`.
+Expect: angle_increment 0.012566 (2π/500); lidar points visible in Foxglove's 3D panel.
 
 ### A1.3 Gyro bias learned
 Steps: leave the robot still 5 s after boot; watch the yaw plot.
@@ -36,7 +38,7 @@ Steps: on corvus `ros2 topic info -v /odom | grep 'Node name'`.
 Expect: publisher `ekf_filter_node`. Over 30 s at rest the GCS pose does not drift (< 0.5°).
 
 ### A1.5 Foxglove connects
-Steps: GCS → Foxglove 3D → Open in Foxglove desktop; import the downloaded layout.
+Steps: GCS → Map & navigation (Foxglove) → Open in Foxglove desktop; download the mapping layout and import it (Layouts → Import from file).
 Expect: 3D view shows scan and robot; yaw plot and e-stop readout update.
 
 ### A1.6 GCS shows robot and camera
@@ -115,7 +117,7 @@ Expect: GCS heading returns within 10° of the start. Record: error in degrees.
 
 ### D1.1 Start SLAM
 Steps: on corvus `ros2 launch bringup slam_mapping.launch.py`.
-Expect: GCS toolbar shows Map (no longer "none") within a few seconds.
+Expect: Foxglove (mapping layout) shows the map growing within a few seconds.
 
 ### D1.2 No dropped scans
 Steps: after driving 30 s, `grep -c "range readings, expected" <slam log or terminal output>`.
@@ -143,18 +145,50 @@ Expect: `office.posegraph` and `office.data` written.
 Steps: header theme button cycles System → Light → Dark.
 Expect: every panel readable in both; map colours follow.
 
-### E1.2 Nav goal needs an explicit mode
-Steps: in Pan mode click-drag on the map; then switch to Nav goal and press-drag-release.
-Expect: Pan never sends a goal; Nav goal mode draws the arrow and sends one goal on release. (Only with Nav2 running for motion; otherwise check the goal marker.)
+### E1.2 Retired: GCS nav goal
+Steps: none. The GCS map and nav-goal tool were removed on 2026-11-20 (Foxglove does this; see F1.2).
+Expect: mark Skip.
 
 ### E1.3 Camera pause
 Steps: camera panel pause button.
 Expect: video stops (Paused); resume brings it back.
 
-### E1.4 Topic inspector handles big messages
-Steps: Topics → /map while SLAM runs.
-Expect: long arrays shown as "… N more"; the page stays responsive.
+### E1.4 Retired: GCS topic inspector
+Steps: none. The GCS topic inspector was removed on 2026-11-20 (use Foxglove's Raw Messages panel).
+Expect: mark Skip.
 
 ### E1.5 Errors are shown, never faked
 Steps: Add robot with host `10.255.255.1`.
 Expect: robot is not shown as ONLINE; status follows the backend (OFFLINE).
+
+## F. Navigation (Foxglove)
+
+Setup: bringup running; on corvus `ros2 launch bringup navigation.launch.py` (stop with
+`~/anzym_robot_ws/scripts/stop_navigation.sh`). Foxglove desktop on `ws://192.168.8.162:8765` with the
+navigation layout (GCS → Map & navigation → Navigation layout). Robot on the floor, e-stop released,
+robot joystick in reach.
+
+### F1.1 Pose estimate
+Steps: in the 3D panel choose Publish pose estimate; click where the robot is and drag the way it faces.
+Expect: the laser scan snaps onto the map walls within a few seconds; GCS pose readout says (map).
+
+### F1.2 Nav goal reaches the target
+Steps: Publish pose (nav goal) to a free spot 1–2 m away, drag for the heading.
+Expect: blue plan appears; robot drives there and stops; nav status reads 4 (succeeded). Record: final error in cm and degrees.
+
+### F1.3 Joystick overrides navigation [safety]
+Steps: send a goal; while the robot drives, move the robot joystick.
+Expect: joystick takes control at once; the robot stops when the stick is released.
+
+### F1.4 Foxglove E-STOP stops navigation [safety]
+Steps: send a goal; while driving press E-STOP in the layout; wait 5 s; press Release with the joystick in hand.
+Expect: robot stops immediately and GCS shows E-STOP LATCHED. Record: whether the robot resumed the old goal after Release (Nav2 keeps the goal while latched).
+
+### F1.5 Obstacle in the path
+Steps: send a goal; step into the robot's path about 1 m ahead.
+Expect: robot slows and stops before contact (collision monitor), then replans or backs up once you move.
+
+### F1.6 Unreachable goal fails cleanly
+Steps: send a goal inside a wall or outside the map.
+Expect: no motion; nav status reads 6 (aborted) within about 30 s.
+

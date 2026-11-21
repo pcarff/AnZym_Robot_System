@@ -108,3 +108,12 @@ rf2o laser odometry (optional), telemetry_node crash at startup.
 GCS front end was redesigned (steampunk theme retired): semantic light/dark tokens, header e-stop with
 Space shortcut and latched banner, map-first layout, themed canvas with follow mode and pan as the default
 mouse mode. Backend 18 tests, frontend 7 tests, typecheck and build pass.
+
+## Follow-up 2026-11-20: GCS slimmed down, Foxglove for maps and navigation
+
+The GCS map canvas (map, lidar overlay, nav goal, set pose), the topic inspector, and the backend goal,
+initial-pose, cancel-goal and mission endpoints were removed, together with the `/map`, `/scan`,
+`/amcl_pose` and path subscriptions. They duplicated Foxglove desktop, which proved more reliable while
+navigating (a browser tab went blank during a nav goal). G5 is now served by Foxglove: the GCS links to
+it and serves `/api/foxglove/layouts/{navigation,mapping}.json`. The GCS keeps fleet status, camera, teleop,
+latched e-stop, diagnostics and a map-frame pose readout.
