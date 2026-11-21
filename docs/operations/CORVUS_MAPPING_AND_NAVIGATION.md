@@ -218,3 +218,17 @@ The navigation layout also shows the cyan points.
 | Depth scale | Box at a taped 1.00 m from the lens | not done yet |
 
 Re-run the floor fit if the camera bracket is bumped or moved.
+
+## Where am I? (self-localisation)
+
+- **Remembered pose:** while navigating, the robot saves its position on the map whenever AMCL
+  is sure of it (within 0.3 m and 20°), at most every 5 s and on Stop, in
+  `maps/<map>.pose.json`. *Navigate* starts from there, so after a stop, restart, reboot or
+  charge the scan should sit on the walls straight away. If the robot was carried elsewhere
+  while off, correct it (below).
+- **Find me** (GCS → Maps & missions, while navigating): spreads position guesses over the
+  whole map. Then drive a few metres straight and one turn; the scan settles onto the walls.
+  Look-alike corridors can fool it: check the robot arrow is in the right room.
+- **Drift recovery:** AMCL now injects fresh guesses on its own when its scan match gets worse,
+  so a slowly drifting estimate can re-converge without help.
+- **By hand:** Foxglove *Publish pose estimate* still works and always wins.

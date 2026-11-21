@@ -254,3 +254,11 @@ Expect: robot stops within about 1 s on Pause; Resume drives to the same waypoin
 Steps: edit a mission so one waypoint is inside an obstacle; run it.
 Expect: after two attempts the state is "failed" with a reason; Skip continues with the next waypoint; Retry tries again.
 
+
+### G1.10 Navigate resumes where the robot was
+Steps: navigate on a map, set the pose once, drive a few metres and stop; wait 10 s; Stop; Navigate on the same map again without moving the robot.
+Expect: the red scan sits on the map walls without Publish pose estimate; the Navigate result says "Starting at the pose saved …". Record: offset of the scan from the walls.
+
+### G1.11 Find me after being moved
+Steps: while navigating, carry the robot 2–3 m to a different room; press Find me in the GCS; drive a few metres straight, then a turn.
+Expect: within about 5 m of driving the scan settles onto the walls and the robot arrow is in the right room. Record: metres driven until it settled, and whether it picked the right room.
