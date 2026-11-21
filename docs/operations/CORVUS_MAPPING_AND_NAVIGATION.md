@@ -198,8 +198,11 @@ and at the side. A front gap that is about 10 cm off means the lidar offset is w
 The lidar sees one flat slice 0.164 m above the floor. The Aurora 930 depth camera adds what is
 lower: `peripherals/depth_obstacle_filter` turns its cloud (~100k points, 9 Hz) into
 `/depth_cam/obstacles` (points 4–40 cm above the floor, within 2.5 m, one per 5 cm cube, 5 Hz,
-in `base_link`). Both costmaps (3D voxel layer) and the collision monitor use it. If that topic
-stops, the collision monitor stops the robot.
+in `base_link`). The local costmap (3D voxel layer, 3 m window around the robot) and the
+collision monitor use it; the global costmap stays lidar-only, because there camera specks
+accumulated over a drive and crowded the planner. Readings nearer than 0.25 m and isolated
+specks (< 3 samples per 5 cm cube) are dropped: on the glossy floor mat the camera sees almost
+no floor and produced a ghost obstacle. If the topic stops, the collision monitor stops the robot.
 
 **Seeing it in Foxglove:** GCS → Foxglove → *Camera layout* (Layouts → Import from file). Red
 squares are lidar hits, cyan squares camera obstacles, the grid is 0.5 m. Works without navigation.
