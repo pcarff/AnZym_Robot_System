@@ -3,6 +3,29 @@
 Read this first when resuming. Branch everywhere: `corvus-mapping-fixes` (root repo and the
 `anzym_rosorin`, `anzym_gcs_ws` submodules). Nothing is pushed.
 
+## Update — afternoon session (2026-11-21, ~11:45)
+
+Done and committed:
+- **Geometry measured** (M1–M5, guide): lidar 0.011 m ahead / 0.164 m up (was 0.115 / 0.13,
+  10 cm wrong); footprint 0.316 × 0.25 m; planner `minimum_turning_radius` 0.30 → 0.60 (user:
+  multi-point turn legs too short). Joystick, e-stop, navigation incl. new area verified.
+- **Depth camera live in Nav2**: `peripherals/depth_obstacle_filter` (depth image → 4–40 cm
+  obstacle points, ~5 Hz, ~9 % CPU) → both costmaps (now VoxelLayer) + collision monitor.
+  Camera TF calibrated by floor fit: 0.057 m ahead, 0.125 m up, 6.5° nose-down
+  (`scripts/camera_floor_fit.py`). Foxglove *Camera layout* (GCS) shows lidar + camera points.
+- **Bug fixed**: `stop_navigation.sh` did not stop slam_toolbox; an extend session's SLAM
+  survived and the next *New map* ran two SLAM nodes (jitter, mixed map). Also the old
+  point-cloud filter took 91 % CPU; with the overload the lidar dropped to 6 Hz and SLAM
+  dropped scans.
+
+Next:
+1. **Remap from scratch** (`2nd_floor` is contaminated: office part from the leftover extend
+   session). Close the GCS camera view and Foxglove image panel while mapping. Afterwards check
+   `~/.ros/log/sync_slam_toolbox_node_*.log` for "Queue size has grown" / "dropping message".
+2. Navigate on the new map with the camera: low objects should appear in the costmap and stop or
+   route the robot. Camera calibration steps 2–3 (box vs lidar, depth scale) still to do.
+3. M6 turning circle → replace the 0.60 guess. Steering calibration (≈1.6×), telemetry_node crash.
+
 ## Where things are
 
 | Area | State | Where |

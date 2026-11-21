@@ -165,11 +165,10 @@ point `base_link`. The lidar position is defined relative to the same point. Bot
 
 | Setting | Current value | Source |
 |---|---|---|
-| Body length × width | 0.276 × 0.204 m | HiWonder 3D model (`base_link_ack.stl`) |
-| Footprint (with 2 cm margin) | x −0.15…+0.16 m, y ±0.12 m → 0.31 × 0.24 m | our choice |
-| `base_link` | model origin, about mid-body (body from 0.134 m behind to 0.142 m ahead) | HiWonder model |
-| Lidar position | **0.115 m** ahead of `base_link`, 0.13 m up | our launch file |
-| Lidar position (HiWonder) | **0.011 m** ahead, 0.136 m up | HiWonder URDF; disagrees with ours (review R10) |
+| Body length × width | 0.276 × 0.210 m | measured M1, M2 2026-11-21 (model: 0.276 × 0.204) |
+| Footprint (with 2 cm margin) | x −0.155…+0.161 m, y ±0.125 m → 0.316 × 0.25 m | measured body + 2 cm |
+| `base_link` | model origin, about mid-body (body from 0.135 m behind to 0.141 m ahead); rear axle 0.085 m behind, front axle 0.092 m ahead | model, confirmed by M1/M4/M5 |
+| Lidar position | **0.011 m** ahead of `base_link`, **0.164 m** up (`base_link` is at floor level) | ahead: HiWonder URDF, confirmed by M4; height: tape 2026-11-21 (URDF 0.136). Was 0.115 / 0.13 in our launch file (review R10) |
 | Wheelbase | 0.177 m | firmware / HiWonder |
 | Minimum turning radius (planner) | 0.30 m | from 45° steering, corrected by mapping data |
 
@@ -177,11 +176,12 @@ point `base_link`. The lidar position is defined relative to the same point. Bot
 
 | # | Measure | Expected if the settings are right |
 |---|---|---|
-| M1 | Overall length, front-most to rear-most point (bumpers, wheels, anything) | ≈ 0.28 m |
-| M2 | Overall width, outside of left wheel to outside of right wheel | ≈ 0.20 m |
-| M3 | Front axle centre to rear axle centre | 0.177 m |
-| M4 | Lidar centre (middle of the spinning top) to the front-most point | 0.03 m (ours) or 0.13 m (HiWonder) |
-| M5 | Rear axle centre to the rear-most point | — |
+| M1 | Overall length, front-most to rear-most point (bumpers, wheels, anything) | ≈ 0.28 m — **measured 0.276 m** |
+| M2 | Overall width, outside of left wheel to outside of right wheel | ≈ 0.20 m — **measured 0.210 m** |
+| M3 | Front axle centre to rear axle centre | 0.177 m — **measured 0.177 m** |
+| M4 | Lidar centre (middle of the spinning top) to the front-most point of the robot, measured level | 0.03 m (ours) or 0.13 m (HiWonder) — **measured 0.13 m (2026-11-21)** |
+| M6 | Turning circle: full lock, slow full circle, diameter of the outside front wheel's track, left and right | — (sets `minimum_turning_radius`) |
+| M5 | Rear axle centre to the rear-most point | — **measured 0.05 m (2026-11-21)** |
 
 Send me M1–M5. From them I set the footprint around `base_link` and the lidar offset; M4
 decides which lidar value is right.
@@ -192,3 +192,26 @@ Park the robot square to a flat wall or box, front bumper 0.20 m away by tape, t
 side-on at 0.20 m. In Foxglove (navigation layout) zoom in: the gap between the yellow
 rectangle and the red wall dots should be 0.18 m (0.20 m minus the 2 cm margin) at the front
 and at the side. A front gap that is about 10 cm off means the lidar offset is wrong.
+
+## Depth camera (obstacles below the lidar)
+
+The lidar sees one flat slice 0.164 m above the floor. The Aurora 930 depth camera adds what is
+lower: `peripherals/depth_obstacle_filter` turns its cloud (~100k points, 9 Hz) into
+`/depth_cam/obstacles` (points 4–40 cm above the floor, within 2.5 m, one per 5 cm cube, 5 Hz,
+in `base_link`). Both costmaps (3D voxel layer) and the collision monitor use it. If that topic
+stops, the collision monitor stops the robot.
+
+**Seeing it in Foxglove:** GCS → Foxglove → *Camera layout* (Layouts → Import from file). Red
+squares are lidar hits, cyan squares camera obstacles, the grid is 0.5 m. Works without navigation.
+The navigation layout also shows the cyan points.
+
+**Calibration (2026-11-21):**
+
+| Step | How | Result |
+|---|---|---|
+| Camera height and tilt | `scripts/camera_floor_fit.py`, robot facing ~1.5 m of clear floor | 0.125 m up, 6.5° nose-down, roll 0.5° (ignored); floor residual 1.3 mm |
+| Camera forward position | HiWonder URDF | 0.057 m ahead of `base_link` |
+| Camera vs lidar | Box > 20 cm tall 1 m ahead, then 0.5 m left: cyan face must sit on the red line | not done yet |
+| Depth scale | Box at a taped 1.00 m from the lens | not done yet |
+
+Re-run the floor fit if the camera bracket is bumped or moved.
