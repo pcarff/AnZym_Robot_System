@@ -18,13 +18,23 @@ Done and committed:
   point-cloud filter took 91 % CPU; with the overload the lidar dropped to 6 Hz and SLAM
   dropped scans.
 
+Later the same afternoon (~12:15):
+- **Maps:** user remapped from scratch → `2nd_floor` (11:48, 13 × 11 m) is clean (thin square
+  walls). All older maps were deleted via the GCS and sit in `~/anzym_robot_ws/maps/backup/`.
+- **Tuning:** inflation 0.30 m / scaling 6.0 (was 0.35 / 3.0); `minimum_turning_radius` 0.45
+  (0.60 made ~1.2 m U-turn loops). Depth camera now **local costmap + collision monitor only**;
+  global costmap lidar-only (camera specks accumulated there: 4.6 m² of blocked open floor).
+- **Depth filter:** drops depth < 0.25 m and voxels with < 3 samples (glossy floor mat gave a
+  ghost obstacle ahead-left that the costmap could never clear). The running filter on corvus was
+  hand-started at ~12:00 with this code; bringup starts the same node from the next restart.
+
 Next:
-1. **Remap from scratch** (`2nd_floor` is contaminated: office part from the leftover extend
-   session). Close the GCS camera view and Foxglove image panel while mapping. Afterwards check
-   `~/.ros/log/sync_slam_toolbox_node_*.log` for "Queue size has grown" / "dropping message".
-2. Navigate on the new map with the camera: low objects should appear in the costmap and stop or
-   route the robot. Camera calibration steps 2–3 (box vs lidar, depth scale) still to do.
-3. M6 turning circle → replace the 0.60 guess. Steering calibration (≈1.6×), telemetry_node crash.
+1. Drive on `2nd_floor` after a navigation restart: check open areas stay clear, low objects
+   (shoe, box) show in the local costmap and the robot stops or goes around. If still tight:
+   inflation 0.25 m or lower Smac `cost_penalty`.
+2. Check the mapping log of the 11:48 session for "Queue size has grown" / "dropping message".
+3. Camera calibration steps 2–3 (box vs lidar, depth scale). M6 turning circle → replace 0.45.
+   Steering calibration (≈1.6×), telemetry_node crash.
 
 ## Where things are
 
