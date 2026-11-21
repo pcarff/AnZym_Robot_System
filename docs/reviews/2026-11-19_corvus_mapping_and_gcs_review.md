@@ -117,3 +117,16 @@ initial-pose, cancel-goal and mission endpoints were removed, together with the 
 navigating (a browser tab went blank during a nav goal). G5 is now served by Foxglove: the GCS links to
 it and serves `/api/foxglove/layouts/{navigation,mapping}.json`. The GCS keeps fleet status, camera, teleop,
 latched e-stop, diagnostics and a map-frame pose readout.
+
+## Follow-up 2026-11-21: navigation working, map management and missions
+
+- Navigation succeeds on the office map (goals of 2–3 m reached). Fixes: Foxglove layouts
+  display the `map` frame (pose estimates in `base_footprint` were ignored by AMCL); real
+  31 × 24 cm footprint instead of a 0.20 m circle; turning radius 0.40 → 0.30 m.
+- Planner now Reeds-Shepp with RPP reversing (multi-point turns); untested on the floor (F1.7).
+- Extend-a-saved-map mode (slam_toolbox from `office.posegraph` + start pose); first session
+  saved as `office_ext` (13.1 × 13.3 m vs 11.6 × 12.6 m). Scan alignment at start: 97 % of
+  points within 5 cm of the saved walls.
+- Robot `map_manager` + `mission_executor`; GCS Maps & missions tab and Navigation status.
+- Open: lidar mount offset 0.115 m (ours) vs 0.011 m (vendor) — tape measurements M1–M5 in
+  the operating guide; depth camera unused (proposal: point cloud into the local costmap).

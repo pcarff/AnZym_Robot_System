@@ -13,6 +13,8 @@ only append.
 
 Checklist page: https://claude.ai/artifact/6UaSFWPb6AAt41E2QpTQhq (results in its store as `results/<id>`)
 
+Operating guide (how to map, navigate, extend a map; dimensions to measure): `docs/operations/CORVUS_MAPPING_AND_NAVIGATION.md`
+
 Conventions:
 - `[safety]` marks a safety-critical test. Do every safety test with the **wheels lifted** (robot on a
   box) until the B section has passed.
@@ -113,6 +115,10 @@ Expect: within 5 %. Record: measured m / GCS m (feeds `linear_correction_factor`
 Steps: drive one full circle back to the start orientation (use a floor mark).
 Expect: GCS heading returns within 10° of the start. Record: error in degrees.
 
+### C1.8 Robot outline and lidar offset
+Steps: measure M1–M5 from the operating guide (robot dimensions section). Then park the front bumper 0.20 m from a flat wall and look at the Foxglove navigation layout; repeat side-on.
+Expect: yellow outline 0.18 m from the red wall dots at the front and at the side. Record: M1–M5 and both gaps.
+
 ## D. Mapping
 
 ### D1.1 Start SLAM
@@ -132,12 +138,20 @@ Steps: compare the map with the room (door, desks).
 Expect: shapes and proportions match. Record: anything misplaced.
 
 ### D1.5 Save the map
-Steps: `ros2 run nav2_map_server map_saver_cli -f ~/anzym_robot_ws/maps/office --ros-args -p save_map_timeout:=10000.0`
+Steps: `~/anzym_robot_ws/scripts/save_map.sh office` (or by hand: `ros2 run nav2_map_server map_saver_cli -f ~/anzym_robot_ws/maps/office --ros-args -p save_map_timeout:=10000.0`)
 Expect: `office.pgm` and `office.yaml` written.
 
 ### D1.6 Save the pose graph
 Steps: `ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph "{filename: '/home/pcarff/anzym_robot_ws/maps/office'}"`
 Expect: `office.posegraph` and `office.data` written.
+
+### D1.7 Extend the saved map while navigating
+Steps: note the robot pose (`ros2 topic echo --once /amcl_pose`), stop navigation, then `ros2 launch bringup navigation.launch.py slam:=true posegraph:=/home/pcarff/anzym_robot_ws/maps/office start_pose:="x,y,yaw"`. In Foxglove send goals into grey (unknown) edges of the map, a short step at a time.
+Expect: the existing map appears straight away with the scan on its walls (2026-11-21 standstill check: 97 % of points within 5 cm); new areas are added as the robot drives; old walls do not double.
+
+### D1.8 Save the extended map
+Steps: `~/anzym_robot_ws/scripts/save_map.sh office`, then restart navigation without slam.
+Expect: new `office.*` written, previous version in `maps/backup/`; AMCL localises on the larger map. Record: new map size.
 
 ## E. GCS
 
@@ -161,9 +175,13 @@ Expect: mark Skip.
 Steps: Add robot with host `10.255.255.1`.
 Expect: robot is not shown as ONLINE; status follows the backend (OFFLINE).
 
+### E1.6 GCS shows navigation status
+Steps: with navigation running, send a goal in Foxglove and watch the GCS robot panel.
+Expect: Navigation reads "driving to goal", then "goal reached" (or "gave up (aborted)" if it fails); updates within about 1 s.
+
 ## F. Navigation (Foxglove)
 
-Setup: bringup running; on corvus `ros2 launch bringup navigation.launch.py` (stop with
+Setup: bringup running; on corvus `~/anzym_robot_ws/scripts/navigate.sh` (stop with
 `~/anzym_robot_ws/scripts/stop_navigation.sh`). Foxglove desktop on `ws://192.168.8.162:8765` with the
 navigation layout (GCS → Map & navigation → Navigation layout). Robot on the floor, e-stop released,
 robot joystick in reach.
@@ -191,4 +209,48 @@ Expect: robot slows and stops before contact (collision monitor), then replans o
 ### F1.6 Unreachable goal fails cleanly
 Steps: send a goal inside a wall or outside the map.
 Expect: no motion; nav status reads 6 (aborted) within about 30 s.
+
+### F1.7 Multi-point turn [safety]
+Steps: put the robot facing a wall about 0.8 m away and send a goal behind it (heading opposite to now), with the joystick in hand.
+Expect: plan shows forward and reverse segments; robot stops, steers the other way, reverses slowly (≤ 0.2 m/s), stops, steers back and continues; no contact. Record: number of direction changes.
+
+## G. Maps and missions in the GCS
+
+Setup: GCS → Maps & missions tab. The robot runs map_manager and mission_executor (bringup).
+
+### G1.1 Maps listed
+Steps: open the tab.
+Expect: saved maps with size, mission count and save time; header shows the current mode; the selected map image appears with the robot arrow when navigating on it.
+
+### G1.2 Navigate from the GCS
+Steps: press Navigate on a map; set the pose in Foxglove.
+Expect: header "Navigating on <map>" within about 30 s; map marked active; GCS pose reads (map).
+
+### G1.3 New map and save from the GCS
+Steps: New map; drive a small loop; type a new name; Save map; then Navigate on it.
+Expect: the new map appears in the list; navigation runs on it.
+
+### G1.4 Extend from the GCS
+Steps: Navigate on office, set the pose, press Extend; check the scan in Foxglove; drive into a grey area; Save map (name office).
+Expect: map grows in the list (size or save time changes); old files in maps/backup on the robot.
+
+### G1.5 Delete a map
+Steps: delete a test map with the trash icon (not the active one).
+Expect: it leaves the list; its files are in maps/backup on the robot.
+
+### G1.6 Create and save a mission
+Steps: New mission; add 3 waypoints with Add waypoint (drag headings); set operations photo, wait 0, command beep; Save.
+Expect: mission listed with 3 waypoints; still there after reloading the page.
+
+### G1.7 Run a mission [safety]
+Steps: navigating on the map with the pose set, joystick in hand: Run.
+Expect: robot visits waypoints in order; photo thumbnail appears; at the wait-0 waypoint it waits until Continue; buzzer beeps at the command waypoint; state ends "done".
+
+### G1.8 Pause, resume, cancel [safety]
+Steps: run a mission; Pause while driving; Resume; then Cancel.
+Expect: robot stops within about 1 s on Pause; Resume drives to the same waypoint again; Cancel stops it and the state reads cancelled.
+
+### G1.9 Failed waypoint
+Steps: edit a mission so one waypoint is inside an obstacle; run it.
+Expect: after two attempts the state is "failed" with a reason; Skip continues with the next waypoint; Retry tries again.
 
